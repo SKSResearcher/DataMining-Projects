@@ -1,0 +1,104 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آماده‌سازی داده: سؤال ۱ تا ۱۰</title><style>@import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap");
+:root{--bg:#f3f6f7;--card:#fff;--fg:#17262e;--line:#d7e1e5;--a:#0f6e77;--soft:#e7f3f4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f191f;--card:#17242c;--fg:#e4edf0;--line:#2b3d47;--a:#5cc4cc;--soft:#1d333b;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/2 Vazirmatn,Tahoma,sans-serif}
+header,nav,section{max-width:900px;margin:0 auto 20px;box-sizing:border-box}header{padding:36px 16px 0}h1{font-weight:900;font-size:clamp(26px,5vw,42px);line-height:1.6;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}nav a{color:var(--a);text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:2px 14px;font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 24px 20px}h2{color:var(--a);border-bottom:2px solid var(--line)}h3{font-size:15px;color:var(--a)}
+.q,.r{background:var(--soft);border-right:4px solid var(--a);border-radius:6px;padding:10px 14px}.e{margin:4px 0}
+pre{direction:ltr;text-align:left;background:#10222b;color:#dcebef;border-radius:8px;padding:16px;overflow:auto;font:13px/1.7 Consolas,monospace}
+@media print{nav{display:none}pre{white-space:pre-wrap;background:#fff;color:#000;border:1px solid #ccc}}</style></head><body><header><h1>تمرین داده‌کاوی: آماده‌سازی داده، سؤال ۱ تا ۱۰</h1></header><nav><a href="#q1">1. حذف ویژگی‌های نامناسب</a><a href="#q2">2. تنظیم RefId به‌عنوان ایندکس</a><a href="#q3">3. تعریف X و y و تقسیم داده</a><a href="#q4">4. اعمال محدوده‌های منطقی</a><a href="#q5">5. اصلاح ناسازگاری دسته‌ها</a><a href="#q6">6. ادغام دسته‌های نادر</a><a href="#q7">7. غربالگری ویژگی‌ها</a><a href="#q8">8. آزمون PRIMEUNIT و AUCGUART</a><a href="#q9">9. حذف داده‌های پرت با IsolationForest</a><a href="#q10">10. مدیریت مقادیر گمشده</a></nav><section id="q1"><h2>سؤال 1. حذف ویژگی‌های نامناسب</h2><p class="q">ستون‌هایی که برای مدل مناسب نیستند حذف می‌شوند. PurchDate خام است، VehYear و WheelTypeID تکراری‌اند، Model و Trim و SubModel دسته‌های بسیار زیادی دارند، BYRNO شناسه است و VNZIP1 و VNST اطلاعات مکانی‌اند.</p><h3>کد</h3><pre>import pandas as pd
+import numpy as np
+
+df = pd.read_csv("training.csv")
+df["PurchDate"] = pd.to_datetime(df["PurchDate"], format="%m/%d/%Y")
+df["PurchMonth"] = df["PurchDate"].dt.month
+df["PurchDayOfWeek"] = df["PurchDate"].dt.dayofweek
+df = df.drop(columns=["PurchDate", "VehYear", "WheelTypeID", "Model", "Trim",
+                      "SubModel", "BYRNO", "VNZIP1", "VNST"])
+print(df.shape)   # (72983, 27)</pre><h3>توضیح کد</h3><p class="e">to_datetime متن را به تاریخ تبدیل می‌کند و ماه و روز هفته (دوشنبه = 0) از آن استخراج می‌شود.</p><p class="e">drop ستون‌های نامناسب را حذف می‌کند.</p></section><section id="q2"><h2>سؤال 2. تنظیم RefId به‌عنوان ایندکس</h2><p class="q">RefId فقط شناسهٔ هر خودرو است. به‌عنوان ایندکس سطرها قابل ردیابی می‌مانند ولی وارد مدل نمی‌شود.</p><h3>کد</h3><pre>print(df["RefId"].is_unique, df["RefId"].isna().sum())   # True 0
+df = df.set_index("RefId")
+print(df.shape)   # (72983, 26)</pre><h3>توضیح کد</h3><p class="e">is_unique و isna یکتا بودن و خالی نبودن را بررسی می‌کنند؛ set_index ستون را به ایندکس تبدیل می‌کند.</p></section><section id="q3"><h2>سؤال 3. تعریف X و y و تقسیم داده</h2><p class="q">تقسیم قبل از پاک‌سازی انجام می‌شود تا از دادهٔ آزمون چیزی یاد نگیریم (جلوگیری از نشت اطلاعات).</p><h3>کد</h3><pre>from sklearn.model_selection import train_test_split
+
+y = df["IsBadBuy"]
+X = df.drop(columns="IsBadBuy")
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+print(X_train.shape, X_test.shape)   # (58386, 25) (14597, 25)</pre><h3>توضیح کد</h3><p class="e">test_size سهم آزمون (۲۰٪)، random_state تکرارپذیری و stratify حفظ نسبت خرید بد است.</p></section><section id="q4"><h2>سؤال 4. اعمال محدوده‌های منطقی</h2><p class="q">مقدار خارج از محدوده به NaN تبدیل می‌شود؛ سطر حذف نمی‌شود و خود مرزها معتبرند.</p><h3>کد</h3><pre>ranges = {
+    "VehicleAge": (0, 30), "VehOdo": (0, 120000),
+    "MMRAcquisitionAuctionAveragePrice": (800, 46000),
+    "MMRAcquisitionAuctionCleanPrice": (1000, 46000),
+    "MMRAcquisitionRetailAveragePrice": (1000, 46000),
+    "MMRAcquisitonRetailCleanPrice": (1000, 46000),
+    "MMRCurrentAuctionAveragePrice": (300, 46000),
+    "MMRCurrentAuctionCleanPrice": (400, 46000),
+    "MMRCurrentRetailAveragePrice": (800, 46000),
+    "MMRCurrentRetailCleanPrice": (1000, 46000),
+    "VehBCost": (1000, 46000), "WarrantyCost": (400, 8000),
+}
+
+def apply_ranges(data):
+    data = data.copy()
+    for col, (low, high) in ranges.items():
+        data.loc[~data[col].between(low, high), col] = np.nan
+    return data
+
+X_train = apply_ranges(X_train)</pre><h3>توضیح کد</h3><p class="e">ranges کمینه و بیشینهٔ هر ستون را نگه می‌دارد.</p><p class="e">between داخل بودن مقدار را بررسی می‌کند و ~ آن را برعکس می‌کند؛ loc فقط همان خانه‌ها را خالی می‌کند.</p><p class="e">copy از تغییر ناخواستهٔ دادهٔ اصلی و هشدار pandas جلوگیری می‌کند.</p></section><section id="q5"><h2>سؤال 5. اصلاح ناسازگاری دسته‌ها</h2><p class="q">یک مقدار واحد نباید با چند شکل ثبت شده باشد. NOT AVAIL در Color هم مقدار گمشده است.</p><h3>کد</h3><pre>X_train["Transmission"] = X_train["Transmission"].str.upper()
+X_train["Make"] = X_train["Make"].replace("TOYOTA SCION", "SCION")
+X_train.loc[X_train["Make"] == "TOYOTA", "Nationality"] = "TOP LINE ASIAN"
+X_train["Color"] = X_train["Color"].replace("NOT AVAIL", np.nan)</pre><h3>توضیح کد</h3><p class="e">upper حروف Manual و MANUAL را یکی می‌کند؛ replace و loc برچسب‌ها و ملیت Toyota را اصلاح می‌کنند.</p></section><section id="q6"><h2>سؤال 6. ادغام دسته‌های نادر</h2><p class="q">دسته‌های زیر ۱٪ در Color و Make به OTHER تبدیل می‌شوند. فهرست آن‌ها فقط از دادهٔ آموزش به دست می‌آید.</p><h3>کد</h3><pre>rare = {}
+for col in ["Color", "Make"]:
+    share = X_train[col].value_counts(normalize=True, dropna=False)
+    share = share[share.index.notna()]
+    rare[col] = share[share &lt; 0.01].index.tolist()
+    X_train.loc[X_train[col].isin(rare[col]), col] = "OTHER"</pre><h3>توضیح کد</h3><p class="e">value_counts سهم هر دسته را می‌دهد، notna خود NaN را کنار می‌گذارد و isin سطرهای نادر را پیدا می‌کند.</p></section><section id="q7"><h2>سؤال 7. غربالگری ویژگی‌ها</h2><p class="q">حذف ستون پیوسته با ضریب تغییرات زیر ۰٫۱، و ستون دسته‌ای با سهم مُد بالای ۹۹٪ یا نسبت یکتایی بالای ۹۰٪.</p><h3>کد</h3><pre>cont_cols = list(ranges)
+cat_cols = [c for c in X_train.columns if c not in cont_cols]
+cv = X_train[cont_cols].std() / X_train[cont_cols].mean()
+mode_share = pd.Series({c: X_train[c].value_counts(normalize=True, dropna=False).iloc[0]
+                        for c in cat_cols})
+unique_ratio = X_train[cat_cols].nunique() / len(X_train)
+drop_cols = (cv[cv &lt; 0.1].index.tolist() + mode_share[mode_share &gt; 0.99].index.tolist()
+             + unique_ratio[unique_ratio &gt; 0.9].index.tolist())
+X_train = X_train.drop(columns=drop_cols)
+print(drop_cols)   # []</pre><h3>توضیح کد</h3><p class="e">std تقسیم بر mean پراکندگی نسبی است؛ iloc[0] سهم پرتکرارترین مقدار و nunique تعداد دسته‌هاست.</p><p class="r"><b>نتیجه:</b> هیچ ویژگی‌ای حذف نشد.</p></section><section id="q8"><h2>سؤال 8. آزمون PRIMEUNIT و AUCGUART</h2><p class="q">آزمون استقلال با IsBadBuy روی مقادیر غیرگمشده (α = 0.05). چون فراوانی مورد انتظار یک خانه حدود ۲ است، آزمون دقیق فیشر به‌جای کای‌دو به کار رفت.</p><h3>کد</h3><pre>from scipy.stats import fisher_exact
+
+for col in ["PRIMEUNIT", "AUCGUART"]:
+    _, p = fisher_exact(pd.crosstab(X_train[col], y_train))
+    print(col, round(float(p), 4))
+    if p &lt; 0.05:
+        X_train[col] = X_train[col].astype("object").fillna("unknown")
+    else:
+        X_train = X_train.drop(columns=col)</pre><h3>توضیح کد</h3><p class="e">crosstab جدول توافقی می‌سازد و NaN را کنار می‌گذارد؛ اگر p کوچک باشد NaN به unknown و در غیر این صورت ستون حذف می‌شود.</p><p class="r"><b>نتیجه:</b> p حدود 0.054 و 0.073 است؛ هر دو حذف شدند. PRIMEUNIT نزدیک مرز است. تفاوت بین سطرهای دارای مقدار و گمشده در این آزمون بررسی نمی‌شود.</p></section><section id="q9"><h2>سؤال 9. حذف داده‌های پرت با IsolationForest</h2><p class="q">روشی چندبعدی که سطرهای زودجداشونده را پرت می‌داند. کدگذاری و مقیاس‌کردن فقط روی یک کپی انجام می‌شود.</p><h3>کد</h3><pre>from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import IsolationForest
+
+X_iso = X_train.copy()
+cont_cols = [c for c in ranges if c in X_iso.columns]
+cat_cols = [c for c in X_iso.columns if c not in cont_cols]
+X_iso[cont_cols] = X_iso[cont_cols].fillna(X_iso[cont_cols].median())
+X_iso[cat_cols] = X_iso[cat_cols].astype("object").fillna("Unknown").astype(str)
+
+X_enc = pd.get_dummies(X_iso, columns=cat_cols, dtype=int)
+X_scaled = pd.DataFrame(StandardScaler().fit_transform(X_enc),
+                        columns=X_enc.columns, index=X_enc.index)
+
+iso = IsolationForest(contamination=0.01, random_state=42)
+mask = pd.Series(iso.fit_predict(X_scaled) == 1, index=X_scaled.index)
+print((~mask).sum())   # 584
+X_train = X_train.loc[mask]
+y_train = y_train.loc[mask]</pre><h3>توضیح کد</h3><p class="e">پر کردن موقت با میانه و Unknown لازم است تا مدل با مقدار خالی روبه‌رو نشود.</p><p class="e">get_dummies برای هر دسته ستون ۰ و ۱ می‌سازد (۹۴ ستون) و StandardScaler میانگین را ۰ و انحراف معیار را ۱ می‌کند.</p><p class="e">contamination سهم پرت‌هاست؛ fit_predict برای عادی 1 و برای پرت -1 می‌دهد.</p><p class="r"><b>نتیجه:</b> ۵۸۴ سطر حذف شد. نرخ خرید بد در پرت‌ها حدود ۱۹٫۷٪ و در بقیه ۱۲٫۲٪ بود، پس بخشی از اطلاعات کلاس هدف از دست رفت.</p></section><section id="q10"><h2>سؤال 10. مدیریت مقادیر گمشده</h2><p class="q">ابتدا سطرهای با ۴ قیمت MMR خالی یا بیشتر، سپس سطرهای با ۵۰٪ خالی یا بیشتر حذف و بقیه با میانه و مُد پر می‌شوند.</p><h3>کد</h3><pre>price_cols = [c for c in X_train.columns if c.startswith("MMR")]
+keep = X_train[price_cols].isna().sum(axis=1) &lt; 4
+X_train, y_train = X_train.loc[keep], y_train.loc[keep]
+
+keep = X_train.isna().mean(axis=1) &lt; 0.5
+X_train, y_train = X_train.loc[keep].copy(), y_train.loc[keep]
+
+X_train["WheelType_missing"] = X_train["WheelType"].isna().astype(int)
+
+cont_cols = [c for c in ranges if c in X_train.columns]
+cat_cols = [c for c in X_train.columns if c not in cont_cols]
+medians = X_train[cont_cols].median()
+modes = X_train[cat_cols].mode().iloc[0]
+X_train[cont_cols] = X_train[cont_cols].fillna(medians)
+X_train[cat_cols] = X_train[cat_cols].fillna(modes)
+
+print(X_train.isna().sum().sum(), X_train.shape)   # 0 (56856, 24)</pre><h3>توضیح کد</h3><p class="e">sum(axis=1) خانه‌های خالی هر سطر و mean(axis=1) سهم آن‌ها را حساب می‌کند.</p><p class="e">WheelType_missing (اختیاری، خارج از سؤال) پیش از پر کردن ساخته می‌شود تا اطلاعات گمشدگی حفظ شود.</p><p class="e">median و mode مقادیر پرکننده‌اند و برای اعمال روی دادهٔ آزمون نگه داشته می‌شوند.</p><p class="r"><b>نتیجه:</b> ۹۴۶ سطر در مرحلهٔ اول حذف شد و مرحلهٔ دوم سطری حذف نکرد.</p></section></body></html>
