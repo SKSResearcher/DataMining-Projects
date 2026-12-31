@@ -1,0 +1,21 @@
+## To apply data transformation, follow the steps below:
+
+### Part1: Create a version of the data named **"train_FS"** with the following steps:
+
+#### 1. Check the **descriptive statistics**, particularly skewness and kurtosis, for continuous fields to identify non-normal distributions.
+
+#### 2. Apply **discretization** using the Chi-Merge method for "VehBCost" and "WarrantyCost," as they are not normally distributed. Use 1 to 5 for the created classes. Finally, discard "VehBCost" and "WarrantyCost" from train_FS. You should have 22 fields after this step.
+
+#### 3. Perform **one-hot encoding** for all nominal fields ("Auction", "Make", "Color", "Transmission", "WheelType", "Nationality", "Size", and "TopThreeAmericanName"). Finally discard the mentioned nominal fields from the dataframe. You should have 62 fields after this step.
+
+#### 4. **Scale** all fields except "IsBadBuy" using the min-max method. After this step you should have 62 fields.
+
+
+
+### Part2: Create a version of the data named **"train_FE"** with the following steps:
+
+#### 1. Apply **feature transformation** using the Box-Cox method to make the distributions of "VehBCost" and "WarrantyCost" more Gaussian. Finally, discard "VehBCost" and "WarrantyCost" from train_FE. You should have 22 fields after this step.
+
+#### 2. Perform **one-hot encoding** for all nominal fields ("Auction", "Make", "Color", "Transmission", "WheelType", "Nationality", "Size", and "TopThreeAmericanName").Finally discard the mentioned nominal fields from the dataframe. You should have 62 fields after this step.
+
+#### 3. **Scale** all fields except "IsBadBuy" using the z-score method. After this step you should have 62 fields.
